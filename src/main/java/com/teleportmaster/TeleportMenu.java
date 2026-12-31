@@ -1,7 +1,9 @@
 package com.teleportmaster;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import lombok.Getter;
 import net.runelite.api.Client;
@@ -37,13 +39,21 @@ abstract class TeleportMenu
 	abstract boolean isShown();
 
 	/** Whether the player wants to be able to search this menu. */
-	abstract boolean isSearchEnabled();
+	boolean isSearchEnabled()
+	{
+		return false;
+	}
 
 	/** Null if there is none now. There may be no room for it. */
-	abstract SearchBar getSearchBar();
+	SearchBar getSearchBar()
+	{
+		return null;
+	}
 
 	/** Shows or hides the search bar after its setting has changed. Not while the game is running a script. */
-	abstract void updateSearchBar();
+	void updateSearchBar()
+	{
+	}
 
 	/** Whether these are the arguments of the script that handles the game's hotkeys in this menu. */
 	abstract boolean isGameListener(Object[] listener);
@@ -52,10 +62,18 @@ abstract class TeleportMenu
 	abstract Object[] createListener(TeleportRow row, Hotkey hotkey);
 
 	/** Shows the rows that match the filter, in the right place. Can be called while the game is running a script. */
-	protected abstract void arrange(Predicate<TeleportRow> filter);
+	protected void arrange(Predicate<TeleportRow> filter)
+	{
+	}
 
 	/** Whether the player can pin teleports to the top. */
 	boolean hasPins()
+	{
+		return false;
+	}
+
+	/** Adds the rows that were not ready yet when the menu was built. To be called every tick. */
+	boolean addNewRows()
 	{
 		return false;
 	}
@@ -93,9 +111,12 @@ abstract class TeleportMenu
 	/** Reads the hotkeys from the settings. */
 	void loadHotkeys()
 	{
+		final Set<Hotkey> used = new HashSet<>();
 		for (TeleportRow row : rows)
 		{
-			row.setCustomHotkey(hotkeys.isSupported() ? settings.getHotkey(row) : null);
+			final Hotkey hotkey = hotkeys.isSupported() ? settings.getHotkey(row) : null;
+			// Two teleports can have the same hotkey if it was set in different menus, and only one can use it
+			row.setCustomHotkey(used.add(hotkey) ? hotkey : null);
 		}
 		hotkeys.refresh();
 	}

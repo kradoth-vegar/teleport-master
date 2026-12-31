@@ -31,8 +31,8 @@ import net.runelite.client.util.HotkeyListener;
 @PluginDescriptor(
 	name = "Teleport Master",
 	internalName = "teleport-master",
-	description = "Your own names, search words and hotkeys for the portal nexus, jewellery box, spirit trees and capes",
-	tags = {"poh", "house", "teleport", "jewellery", "jewelry", "box", "spirit tree", "diary", "construction", "cape", "rename", "name", "search", "pin", "hotkey", "keybind", "filter"},
+	description = "Your own names and hotkeys for the game's teleport menus, and search for the portal nexus, jewellery box and more",
+	tags = {"poh", "house", "teleport", "jewellery", "jewelry", "box", "spirit tree", "glory", "talisman", "pendant", "mushtree", "diary", "construction", "cape", "rename", "name", "search", "pin", "hotkey", "keybind", "filter"},
 	conflicts = {"Portal nexus search", "POH Teleport Sorter"}
 )
 public class TeleportMasterPlugin extends Plugin
@@ -76,6 +76,9 @@ public class TeleportMasterPlugin extends Plugin
 	private NexusMenu nexus;
 	private JewelleryBoxMenu jewelleryBox;
 	private ListMenu listMenu;
+	private DialogueMenu dialogue;
+	private PendantMenu pendant;
+	private MushtreeMenu mushtrees;
 
 	/** The menu that is open, or null. */
 	private TeleportMenu menu;
@@ -122,6 +125,9 @@ public class TeleportMasterPlugin extends Plugin
 		nexus = new NexusMenu(client, clientThread, configManager, config, settings, onSearch, onClear);
 		jewelleryBox = new JewelleryBoxMenu(client, settings, config, onSearch, onClear);
 		listMenu = new ListMenu(client, settings, config, onSearch, onClear);
+		dialogue = new DialogueMenu(client, settings);
+		pendant = new PendantMenu(client, settings);
+		mushtrees = new MushtreeMenu(client, settings);
 
 		skullIcon.load();
 		keyManager.registerKeyListener(searchHotkey);
@@ -171,6 +177,14 @@ public class TeleportMasterPlugin extends Plugin
 				// It is not known which menu it is until it has been built
 				setMenu(null);
 				break;
+			case PendantMenu.SCRIPT_BUILD:
+				setMenu(pendant);
+				pendant.forget();
+				break;
+			case MushtreeMenu.SCRIPT_BUILD:
+				setMenu(mushtrees);
+				mushtrees.forget();
+				break;
 		}
 	}
 
@@ -200,6 +214,31 @@ public class TeleportMasterPlugin extends Plugin
 					// Later, as the game is running a script now
 					clientThread.invokeLater(listMenu::updateScroll);
 				}
+				break;
+			case DialogueMenu.SCRIPT_BUILD:
+				if (dialogue.open())
+				{
+					setMenu(dialogue);
+					loadMenu();
+				}
+				else if (menu == dialogue)
+				{
+					setMenu(null);
+				}
+				break;
+			case PendantMenu.SCRIPT_BUILD:
+				pendant.open();
+				loadMenu();
+				break;
+			case PendantMenu.SCRIPT_DRAW:
+				if (menu == pendant)
+				{
+					pendant.updateTexts();
+					updateRows();
+				}
+				break;
+			case MushtreeMenu.SCRIPT_RESET:
+				mushtrees.afterReset();
 				break;
 			case SCRIPT_RESIZE:
 				nexus.layout();
@@ -273,6 +312,10 @@ public class TeleportMasterPlugin extends Plugin
 			return;
 		}
 
+		if (menu.addNewRows())
+		{
+			loadMenu();
+		}
 		updateRows();
 		if (menu == nexus)
 		{
@@ -576,6 +619,9 @@ public class TeleportMasterPlugin extends Plugin
 		nexus.getHotkeys().setPaused(false);
 		jewelleryBox.getHotkeys().setPaused(false);
 		listMenu.getHotkeys().setPaused(false);
+		dialogue.getHotkeys().setPaused(false);
+		pendant.getHotkeys().setPaused(false);
+		mushtrees.getHotkeys().setPaused(false);
 
 		if (pausedPlugin != null && pluginManager.isPluginActive(pausedPlugin))
 		{

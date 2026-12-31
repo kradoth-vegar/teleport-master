@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import net.runelite.api.widgets.Widget;
@@ -22,7 +23,7 @@ class TeleportRow
 
 	/** The game's name for the teleport. */
 	private final String originalName;
-	private final Widget text;
+	private Widget text;
 	/** Or another widget that goes with the text. Null if there is none. */
 	private final Widget icon;
 	/** The background the plugin gives its own colors. Null if there is none. */
@@ -41,7 +42,12 @@ class TeleportRow
 	private final Object[] originalListener;
 	/** The hotkey from the game, as shown and as a key. Empty and null if it has none. */
 	private final String originalLabel;
-	private final Hotkey originalHotkey;
+	@Setter(AccessLevel.PACKAGE)
+	private Hotkey originalHotkey;
+
+	/** The widget that gets the clicks, if it is not one of the above. */
+	@Setter(AccessLevel.PACKAGE)
+	private Widget button;
 
 	/** The hotkey chosen by the player, or null. */
 	@Setter
@@ -114,6 +120,10 @@ class TeleportRow
 			// The jewellery box has the name in the right-click menu too
 			text.setAction(0, newName);
 		}
+		if (button != null && button.getName() != null && !newName.equals(name))
+		{
+			button.setName(button.getName().replace(name == null ? originalName : name, newName));
+		}
 		lastText = changed;
 		name = newName;
 		label = newLabel;
@@ -163,10 +173,23 @@ class TeleportRow
 		return Stream.of(text, icon, background).filter(Objects::nonNull).collect(Collectors.toList());
 	}
 
-	/** The widget that gets the clicks. */
+	/** The widget to right-click. */
 	Widget getClickable()
 	{
-		return background == null ? text : background;
+		return button != null ? button : background != null ? background : text;
+	}
+
+	/** To be called when the game may have made the text again, with its own name and hotkey. */
+	void setText(Widget newText)
+	{
+		if (newText != null && newText != text)
+		{
+			text = newText;
+			lastText = null;
+			name = null;
+			label = null;
+			suffix = "";
+		}
 	}
 
 	void filterOut()

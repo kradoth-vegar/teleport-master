@@ -2,7 +2,6 @@ package com.teleportmaster;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -16,29 +15,17 @@ import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.util.Text;
 
 /**
- * The game's general menu, which it uses for spirit trees and the teleports of some capes. It is also used for things
- * that are not teleports, so only the menus that are listed here are changed. It looks different with the "Modern menu
- * interface" setting of the game.
+ * The game's general menu, which it uses for spirit trees, the teleports of capes, Xeric's talisman, the skills necklace,
+ * minecarts and more. The ones that are listed here have their own settings and can be searched. In the others the player
+ * can only change names and hotkeys. It looks different with the "Modern menu interface" setting of the game.
  */
 @Slf4j
-class ListMenu extends TeleportMenu
+class ListMenu extends KeyListMenu
 {
 	/** [clientscript,menu], [clientscript,menu_indexed] and [clientscript,menu_new], which build the whole menu. */
 	static final int SCRIPT_BUILD_CLASSIC = 217;
 	static final int SCRIPT_BUILD_INDEXED = 378;
 	static final int SCRIPT_BUILD_MODERN = 9142;
-
-	/** [clientscript,chatbox_keyinput_listener] and its arguments. */
-	private static final int SCRIPT_KEY_LISTENER = 57;
-	private static final int KEY_LISTENER_LENGTH = 11;
-	private static final int KEY_ARG_COMPONENT = 3;
-	private static final int KEY_ARG_INDEX = 4;
-	private static final int KEY_ARG_KEY_CODE = 6;
-	private static final int KEY_ARG_CHARACTERS = 7;
-	private static final int KEY_ARG_MORE_CHARACTERS = 8;
-
-	/** Not a teleport, but in the list of spirit trees. */
-	private static final String CANCEL = "Cancel";
 
 	private static final int BAR_SPACE = SearchBar.HEIGHT + 4;
 	private static final int CLASSIC_BAR_INSET = 8;
@@ -47,7 +34,7 @@ class ListMenu extends TeleportMenu
 	private static final int MODERN_BAR_Y = 52;
 	private static final int MODERN_BAR_OPACITY = 170;
 
-	/** The menus this plugin changes. */
+	/** The menus with their own settings, and the others. */
 	@RequiredArgsConstructor
 	enum Kind
 	{
@@ -55,7 +42,8 @@ class ListMenu extends TeleportMenu
 		DIARY_CAPE("diary-cape", "Achievement diary cape", null,
 			List.of("Ardougne:", "Desert:", "Falador:", "Fremennik:", "Kandarin:", "Morytania:", "Varrock:")),
 		CONSTRUCTION_CAPE("construction-cape", "Construction cape", null,
-			List.of("Rimmington", "Taverley", "Pollnivneach", "Rellekka", "Brimhaven", "Yanille", "Hosidius"));
+			List.of("Rimmington", "Taverley", "Pollnivneach", "Rellekka", "Brimhaven", "Yanille", "Hosidius")),
+		OTHER(KeyListMenu.OTHER, "teleports", null, List.of());
 
 		private static final int ENOUGH_NAMES = 4;
 
@@ -66,14 +54,13 @@ class ListMenu extends TeleportMenu
 		/** What the names of some of the teleports in it start with. */
 		private final List<String> names;
 
-		/** Null if it is another menu. */
-		static Kind of(String title, List<String> teleports)
+				static Kind of(String title, List<String> teleports)
 		{
 			return Stream.of(values())
 				.filter(kind -> kind.title != null ? kind.title.equalsIgnoreCase(title)
 					: kind.names.stream().filter(name -> teleports.stream().anyMatch(t -> t.startsWith(name))).count() >= ENOUGH_NAMES)
 				.findFirst()
-				.orElse(null);
+				.orElse(OTHER);
 		}
 	}
 
@@ -110,7 +97,7 @@ class ListMenu extends TeleportMenu
 	/**
 	 * To be called when the game has built the menu.
 	 *
-	 * @return false if it is not one of the menus with teleports
+	 * @return false if there is nothing in it
 	 */
 	boolean open(boolean modern)
 	{
@@ -128,38 +115,31 @@ class ListMenu extends TeleportMenu
 		final Widget title = title();
 		final String titleText = title == null ? "" : Text.removeTags(title.getText()).trim();
 		kind = Kind.of(titleText, names);
-		if (kind == null)
-		{
-			log.debug("Not a menu with teleports: {} {}", titleText, names);
-			return false;
-		}
 		log.debug("Opened {}: {} {}", kind, titleText, names);
 
 		for (int i = 0; i < texts.size(); i++)
 		{
+			final String name = names.get(i);
 			final Widget text = texts.get(i);
 			final Widget keyListener = child(modern ? InterfaceID.MenuNew.KEYLISTENERS : InterfaceID.Menu.KEYLISTENERS, text.getIndex());
 			final Widget background = modern ? child(InterfaceID.MenuNew.GRAPHICS, text.getIndex()) : null;
-			if (keyListener != null)
+			// Long texts in other menus can have more than one line, and those are not names
+			if (keyListener != null && !idOf(name).isEmpty() && TeleportText.replaceName(text.getText(), name, name, name) != null)
 			{
-				final String id = kind.id + "-" + idOf(names.get(i));
-				getRows().add(new TeleportRow(id, CANCEL.equals(names.get(i)) ? null : "name." + id, 0, format, names.get(i), text, background, null, keyListener));
+				final String id = uniqueId(kind.id, name);
+				getRows().add(new TeleportRow(id, nameKeyOf(id, name), 0, format, name, text, background, null, keyListener));
 			}
+		}
+		if (getRows().isEmpty())
+		{
+			kind = null;
+			return false;
 		}
 		if (isSearchEnabled())
 		{
 			addSearchBar(title);
 		}
 		return true;
-	}
-
-	/** Without what is between brackets at the end, such as the place in "Your house (Rimmington)", as that can change. */
-	private static String idOf(String name)
-	{
-		return name.replaceAll("\\s*\\([^)]*\\)$", "")
-			.toLowerCase(Locale.ROOT)
-			.replaceAll("[^a-z0-9]+", "-")
-			.replaceAll("^-|-$", "");
 	}
 
 	private Widget title()
@@ -309,8 +289,10 @@ class ListMenu extends TeleportMenu
 				return config.spiritTreeSearch();
 			case DIARY_CAPE:
 				return config.diaryCapeSearch();
-			default:
+			case CONSTRUCTION_CAPE:
 				return config.constructionCapeSearch();
+			default:
+				return false;
 		}
 	}
 
@@ -330,32 +312,6 @@ class ListMenu extends TeleportMenu
 			removeSearchBar();
 		}
 		updateScroll();
-	}
-
-	@Override
-	boolean isGameListener(Object[] listener)
-	{
-		return listener != null && listener.length == KEY_LISTENER_LENGTH && listener[0].equals(SCRIPT_KEY_LISTENER);
-	}
-
-	@Override
-	Object[] createListener(TeleportRow row, Hotkey hotkey)
-	{
-		// The rows at the end of a long menu have no hotkey from the game, so use one from another row
-		for (TeleportRow other : getRows())
-		{
-			if (isGameListener(other.getOriginalListener()))
-			{
-				final Object[] listener = other.getOriginalListener().clone();
-				listener[KEY_ARG_COMPONENT] = row.getText().getId();
-				listener[KEY_ARG_INDEX] = row.getText().getIndex();
-				listener[KEY_ARG_KEY_CODE] = hotkey.gameKeyCode();
-				listener[KEY_ARG_CHARACTERS] = "";
-				listener[KEY_ARG_MORE_CHARACTERS] = "";
-				return listener;
-			}
-		}
-		return null;
 	}
 
 	/** Moves the matches together at the start of the menu. */

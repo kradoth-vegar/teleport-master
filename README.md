@@ -5,23 +5,35 @@ right one by searching.
 
 ![The portal nexus with a search bar, a pinned teleport and custom hotkeys](docs/portal-nexus.png)
 
-| | Portal nexus | Jewellery box | Spirit trees | Achievement diary cape and Construction cape |
+| | Portal nexus | Jewellery box | Spirit trees, Achievement diary cape and Construction cape | Other teleport menus |
 | --- | --- | --- | --- | --- |
 | Your own names | Yes | Yes | Yes | Yes |
-| Search and search words | Yes | Yes | Yes | Yes |
 | Your own hotkeys | Yes | Yes | Yes | Yes |
+| Search and search words | Yes | Yes | Yes | |
 | Pinned teleports | Yes | | | |
 | Wilderness levels | Yes | | | |
 | Window height | Yes | | | |
 
-Spirit trees and capes work with the *Modern menu interface* setting of the game both on and off.
+The other teleport menus are:
+
+- The options in the chatbox when you rub jewellery or use another teleport item, such as an amulet of glory
+- The game's list menus, such as those of the skills necklace, Xeric's talisman and minecarts
+- The pendant of ates
+- The Magic Mushtrees on Fossil Island
+
+Menus in the list style work with the *Modern menu interface* setting of the game both on and off. Maps without hotkeys
+of their own, such as fairy rings, gnome gliders and quetzals, are not changed.
 
 ![The spirit tree menu with a search bar and a custom hotkey](docs/spirit-tree.png)
 
 ## Rename teleports
 
-Right-click a teleport, choose **Rename** and type a name. Leave it empty to go back to the game's name. All the names
-are also in the settings of Teleport Master, with one text field for each teleport.
+Right-click a teleport, choose **Rename** and type a name. Leave it empty to go back to the game's name. The names
+in the portal nexus, jewellery box, spirit trees and those two capes are also in the settings of Teleport Master, with one
+text field for each teleport.
+
+In the chatbox and the other list menus, a name or hotkey belongs to the destination. If you rename Edgeville there, it
+has that name in all of those menus.
 
 ## Search
 
