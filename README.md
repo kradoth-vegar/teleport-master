@@ -17,7 +17,7 @@ right one by searching.
 The other teleport menus are:
 
 - The options in the chatbox when you rub jewellery or use another teleport item, such as an amulet of glory
-- The game's list menus, such as those of the skills necklace, Xeric's talisman and minecarts
+- The list menus with teleports, such as those of the skills necklace, Xeric's talisman and minecarts
 - The pendant of ates
 - The Magic Mushtrees on Fossil Island
 

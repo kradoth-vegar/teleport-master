@@ -16,8 +16,8 @@ import net.runelite.client.util.Text;
 
 /**
  * The game's general menu, which it uses for spirit trees, the teleports of capes, Xeric's talisman, the skills necklace,
- * minecarts and more. The ones that are listed here have their own settings and can be searched. In the others the player
- * can only change names and hotkeys. It looks different with the "Modern menu interface" setting of the game.
+ * minecarts and more. The ones that are listed here have their own settings and can be searched. In the other menus with
+ * teleports the player can only change names and hotkeys. It looks different with the "Modern menu interface" setting of the game.
  */
 @Slf4j
 class ListMenu extends KeyListMenu
@@ -54,13 +54,14 @@ class ListMenu extends KeyListMenu
 		/** What the names of some of the teleports in it start with. */
 		private final List<String> names;
 
-				static Kind of(String title, List<String> teleports)
+				/** Null if it is not about teleports. */
+		static Kind of(String title, List<String> teleports)
 		{
 			return Stream.of(values())
 				.filter(kind -> kind.title != null ? kind.title.equalsIgnoreCase(title)
 					: kind.names.stream().filter(name -> teleports.stream().anyMatch(t -> t.startsWith(name))).count() >= ENOUGH_NAMES)
 				.findFirst()
-				.orElse(OTHER);
+				.orElse(TeleportFinder.isAboutTeleports(title, teleports) ? OTHER : null);
 		}
 	}
 
@@ -97,7 +98,7 @@ class ListMenu extends KeyListMenu
 	/**
 	 * To be called when the game has built the menu.
 	 *
-	 * @return false if there is nothing in it
+	 * @return false if it is not one of the menus with teleports
 	 */
 	boolean open(boolean modern)
 	{
@@ -115,6 +116,11 @@ class ListMenu extends KeyListMenu
 		final Widget title = title();
 		final String titleText = title == null ? "" : Text.removeTags(title.getText()).trim();
 		kind = Kind.of(titleText, names);
+		if (kind == null)
+		{
+			log.debug("Not a menu with teleports: {} {}", titleText, names);
+			return false;
+		}
 		log.debug("Opened {}: {} {}", kind, titleText, names);
 
 		for (int i = 0; i < texts.size(); i++)
